@@ -78,11 +78,18 @@ async function insert(r) {
   )
 }
 
+// ⚡ Bolt: Cache one-time initialization to prevent redundant `COUNT(*)` DB calls on every request
+let seedPromise = null
 async function ensureSeed() {
-  const { rows } = await dbQuery('SELECT COUNT(*)::int AS n FROM disputes')
-  if (rows[0].n === 0) {
-    for (const s of seedInputs) await insert(await row(s))
+  if (!seedPromise) {
+    seedPromise = (async () => {
+      const { rows } = await dbQuery('SELECT COUNT(*)::int AS n FROM disputes')
+      if (rows[0].n === 0) {
+        for (const s of seedInputs) await insert(await row(s))
+      }
+    })()
   }
+  return seedPromise
 }
 
 // List all disputes (newest first).
