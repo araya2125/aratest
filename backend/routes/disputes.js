@@ -78,11 +78,16 @@ async function insert(r) {
   )
 }
 
+let isSeedEnsured = false;
+
 async function ensureSeed() {
+  if (isSeedEnsured) return;
   const { rows } = await dbQuery('SELECT COUNT(*)::int AS n FROM disputes')
   if (rows[0].n === 0) {
     for (const s of seedInputs) await insert(await row(s))
   }
+  // ⚡ Bolt: Cache seed status in memory to prevent redundant COUNT(*) queries on every single read request
+  isSeedEnsured = true;
 }
 
 // List all disputes (newest first).
