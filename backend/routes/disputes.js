@@ -81,7 +81,9 @@ async function insert(r) {
 async function ensureSeed() {
   const { rows } = await dbQuery('SELECT COUNT(*)::int AS n FROM disputes')
   if (rows[0].n === 0) {
-    for (const s of seedInputs) await insert(await row(s))
+    // ⚡ Bolt: Seed disputes concurrently instead of sequentially
+    // Reduces startup latency when seeding the mock database for the first time
+    await Promise.all(seedInputs.map(async (s) => insert(await row(s))))
   }
 }
 
