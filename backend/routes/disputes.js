@@ -78,11 +78,15 @@ async function insert(r) {
   )
 }
 
+// ⚡ Bolt: Cache seed status to prevent unnecessary COUNT(*) queries on every request.
+let hasSeeded = false;
 async function ensureSeed() {
+  if (hasSeeded) return;
   const { rows } = await dbQuery('SELECT COUNT(*)::int AS n FROM disputes')
   if (rows[0].n === 0) {
     for (const s of seedInputs) await insert(await row(s))
   }
+  hasSeeded = true;
 }
 
 // List all disputes (newest first).
